@@ -1,4 +1,5 @@
-const API_URL = "https://movie-review-system-6.onrender.com";
+const MOVIES_API_URL = "/api/movies/top-rated";
+const REQUEST_TIMEOUT_MS = 45000;
 
 // Load Top Rated Movies
 async function LoadTopRatedMovies() {
@@ -7,68 +8,64 @@ async function LoadTopRatedMovies() {
 
     if (!container) {
         console.error("Movies list container not found!");
-        return;
+        return;  
     }
 
     container.innerHTML = "<p>Loading top-rated movies...</p>";
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
     try {
 
-        // Call the backend API
-        const response = await fetch(
-            `${API_URL}/api/movies/top-rated`
-        );
+        const response = await fetch(MOVIES_API_URL, {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            },
+            signal: controller.signal
+        });
 
-        // Check API response
         if (!response.ok) {
-            throw new Error(
-                'HTTP error! Status: ${response.status}'
-            );
+            throw new Error(`HTTP error! Status: ${response.status}`);
         }
 
-        // Convert response into JSON
         const data = await response.json();
-        // Get top-rated movies
-        const movies = data.top_rated_movies || [];
 
-        // Check if movies are available
+        const movies = Array.isArray(data)
+         ? data
+         :(Array.isArray(data.top_rated_movies) ? data.top_rated_movies : []);
+
         if (movies.length === 0) {
             container.innerHTML = "<p>No movies found.</p>";
             return;
         }
 
-        // Clear previous movies
         container.innerHTML = "";
 
-        // Display movies
         movies.forEach(movie => {
-
             const movieElement = document.createElement("div");
-
             movieElement.className = "movie-card";
 
             const title = document.createElement("h2");
             title.textContent = movie.title || "Untitled Movie";
 
             const rating = document.createElement("p");
-            rating.textContent =
-                'Rating: ${movie.average_rating ?? "Not available"}';
+            rating.textContent = `Rating: ${movie.average_rating ?? "Not available"}`;
 
             movieElement.appendChild(title);
             movieElement.appendChild(rating);
-
             container.appendChild(movieElement);
-
         });
 
     } catch (error) {
-
         console.error("Error loading movies:", error);
-
-        container.innerHTML =
-            "<p>Error loading movies. Please try again later.</p>";
-
+        const message = error.name === "AbortError"
+            ? "Loading movies timed out."
+            : "Error loading movies.";
+        container.innerHTML = `<p>${message} </p>`;
+    } finally {
+        clearTimeout(timeoutId);
     }
 }
 
- LoadTopRatedMovies();
+LoadTopRatedMovies();
