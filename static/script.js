@@ -300,7 +300,7 @@ async function openMovieDetail(movieId) {
     document.getElementById("movie-detail-info").innerHTML = `
       <h2>${getMovieTitle(movie)}</h2>
       <p>Rating: ${ratingVal}</p>
-      ${genreText ? <p>${genreText}</p> : ""}
+      ${genreText ? `<p>${genreText}</p>` : ""}
     `;
 
     const reviews = Array.isArray(reviewsData)
