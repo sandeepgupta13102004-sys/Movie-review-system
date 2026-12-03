@@ -19,7 +19,7 @@ function setStatus(message = "") {
 function showStep(step) {
   moviesStep.classList.add("hidden");
   movieFormStep.classList.add("hidden");
-  movieDetailStep.classList.add("hidden");
+  movieDetailStep.classList.add("hidden"); 
   backBtn.classList.add("hidden");
 
   if (step === "movies") {
