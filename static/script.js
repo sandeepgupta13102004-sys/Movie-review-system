@@ -20,17 +20,20 @@ async function apiRequest(url, options = {}) {
                 ...options.headers
             }
         });
-
-        const data = await response.json();
+        
+        const contentType = response.headers.get("Content-Type");
+        const data = contentType.includes("application/json")
+            ? await response.json()
+            : null;
 
         if (!response.ok) {
-            throw new Error(
-                data.message || data.error || `Request failed with status ${response.status}`
+            throw new Error
+              (data&&(data.message) || data.error ||
+               `Request failed with status ${response.status}`
             );
         }
 
         return data;
-
     } catch (error) {
         if (error.name === "AbortError") {
             throw new Error("Request timed out. Please try again.");
@@ -58,7 +61,7 @@ async function loadAllMovies() {
     container.textContent = "Loading movies...";
 
     try {
-        const data = await apiRequest({ url: MOVIES_API_URL });
+        const data = await apiRequest(MOVIES_API_URL);
 
         const movies = Array.isArray(data)
             ? data
@@ -115,8 +118,7 @@ async function addMovie(event) {
     const title = document.getElementById("movie-title").value.trim();
     const year = document.getElementById("movie-year").value;
     const genre = document.getElementById("movie-genre").value.trim();
-    const description =
-        document.getElementById("movie-description").value.trim();
+    const description = document.getElementById("movie-description").value.trim();
 
     if (!title || !year || !genre || !description) {
         alert("Please fill in all movie details.");
@@ -124,14 +126,13 @@ async function addMovie(event) {
     }
 
     try {
-        const result = await apiRequest({
-            url: MOVIES_API_URL,
-            method: "POST",
-            body: JSON.stringify({
-                title,
-                year: Number(year),
-                genre,
-                description
+     const result = await apiRequest(MOVIES_API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+            title,
+            year: Number(year),
+            genre,
+            description
             })
         });
 
@@ -158,9 +159,9 @@ async function loadTopRatedMovies() {
     container.textContent = "Loading top rated movies...";
 
     try {
-        const data = await apiRequest({
-            url: `${MOVIES_API_URL}/top-rated`
-        });
+        const data = await apiRequest(`${MOVIES_API_URL}/top-rated`);
+
+    
 
         const movies = Array.isArray(data)
             ? data
@@ -187,28 +188,21 @@ async function loadTopRatedMovies() {
             container.appendChild(card);
         });
 
-    } catch (error) {
+    }   catch (error) {
         container.textContent = error.message;
         console.error("Error loading top rated movies:", error);
     }
-}
+
 
 
 // 4. Submit a review
 async function submitReview(event) {
     event.preventDefault();
 
-    const movieId =
-        document.getElementById("review-movie-id").value;
-
-    const username =
-        document.getElementById("username").value.trim();
-
-    const rating =
-        document.getElementById("rating").value;
-
-    const review =
-        document.getElementById("review-text").value.trim();
+    const movieId = document.getElementById("review-movie-id").value;
+    const username = document.getElementById("username").value.trim();
+    const rating = document.getElementById("rating").value;
+    const review = document.getElementById("review-text").value.trim();
 
     if (!movieId || !username || !rating || !review) {
         alert("Please fill in all review details and select a movie.");
@@ -217,6 +211,7 @@ async function submitReview(event) {
 
     try {
         const result = await apiRequest(
+            `${MOVIES_API_URL}/${encodeURIComponent(movieId)}/reviews`,
             {
                 method: "POST",
                 body: JSON.stringify({
@@ -235,8 +230,8 @@ async function submitReview(event) {
         await loadTopRatedMovies();
 
     } catch (error) {
-        alert("Error submitting review: " + error.message);
-        console.error(error);
+      alert("Error submitting review: " + error.message);
+      console.error(error);
     }
 }
 
@@ -251,9 +246,7 @@ async function loadReviews(movieId) {
 
     try {
         const data = await apiRequest(
-            {
-                url: `${MOVIES_API_URL}/movies/${encodeURIComponent(movieId)}/reviews`
-            }
+            `${MOVIES_API_URL}/${encodeURIComponent(movieId)}/reviews`
         );
 
         const reviews = Array.isArray(data)
@@ -278,8 +271,7 @@ async function loadReviews(movieId) {
             rating.textContent = `Rating: ${review.rating ?? "N/A"}`;
 
             const comment = document.createElement("p");
-            comment.textContent =
-                `Comment: ${review.comment || review.review || "No comment"}`;
+            comment.textContent = `Comment: ${review.comment || review.review || "No comment"}`;
 
             card.append(username, rating, comment);
             container.appendChild(card);
@@ -294,18 +286,26 @@ async function loadReviews(movieId) {
 
 // 6. Connect forms and load data
 document.addEventListener("DOMContentLoaded", () => {
+    loadAllMovies();
+    loadTopRatedMovies();
 
-    const movieForm = document.getElementById("add-movie-form");
-    const reviewForm = document.getElementById("review-form");
-
-    if (movieForm) {
-        movieForm.addEventListener("submit", addMovie);
+    const addMovieForm = document.getElementById("add-movie-form");
+    if (addMovieForm) {
+        addMovieForm.addEventListener("submit", addMovie);
     }
 
+    const reviewForm = document.getElementById("review-form");
     if (reviewForm) {
         reviewForm.addEventListener("submit", submitReview);
     }
 
-    loadAllMovies();
-    loadTopRatedMovies();
-});
+    const movieSelect = document.getElementById("review-movie-id");
+    if (movieSelect) {
+        movieSelect.addEventListener("change", (event) => {
+        if(event.target.value) {
+            loadReviews(event.target.value);
+        }
+    });
+  }
+ }
+)};
