@@ -9,36 +9,72 @@
 <body>
   <div class="container">
     <h1>Movie Review System</h1>
+
     <section id="top-movie-section">   
       <h2>Top Rated Movies</h2>
       <div id="movie-list"></div>
     </section>
+
+    <hr style="margin: 30px 0px;"> 
+
+    <section id="all-movies-section">
+      <h2>All Movies</h2>
+      <div id="all-movie-list"></div>
+    </section>
+
     <hr style="margin: 30px 0px;">
 
-    <section id="review-section">
-      <h2>Submit Your Review</h2>
-      <form id="review-form">
-        <label for="username">Username:</label>
-        <input type="text" id="username" required placeholder="Enter your username">
+    <section id="add-movie-section">
+      <h2>Add a New Movie</h2>
+      <form id="add-movie-form">
+        <label for="movie-title">Movie Title:</label>
+        <input type="text" id="movie-title" required placeholder="Enter movie title">
 
-      <label for="rating">Rating(1 to 5):</label>
-      <select id="rating" required>
-           <option value="">Select a rating</option>
-           <option value="1">1 - Poor</option>
-           <option value="2">2 - Fair</option>
-           <option value="3">3 - Good</option>
-           <option value="4">4 - Very Good</option>
-           <option value="5">5 - Excellent</option>
-      </select>
+        <label for="movie-genre">Genre:</label>
+        <input type="text" id="movie-genre" required placeholder="Enter movie genre">
 
-      <label for="review-text">Review:</label>
-      <label for="comment">Comment:</label>
-      <textarea id="review-text" name="review-text" rows="4" required></textarea>
-      <button type="submit">Submit Review</button>
+        <label for="movie-year">Release Year:</label>
+        <input type="number" id="movie-year" required placeholder="Enter release year">
+
+        <label for="movie-description">Description:</label>
+        <textarea id="movie-description" name="movie-description" rows="4" required placeholder="Enter movie description"></textarea>
+
+        <button type="submit">Add Movie</button>
       </form>
+      </section>
+
+      <hr style="margin: 30px 0px;">
+
+      <section id="review-section">
+        <form id="review-form">
+          <label for="review-movie-id">Select a Movie:</label>
+          <select id="review-movie-id" required>
+            <option value="">Select a movie</option>
+          </select>
+
+          <label for="username">Username:</label>
+          <input type="text" id="username" required placeholder="Enter your username">
+
+          <label for="rating">Rating (1 to 5):</label>
+          <select id="rating" required>
+            <option value="">Select a rating</option>
+            <option value="1">1 - Poor</option>
+            <option value="2">2 - Fair</option>
+            <option value="3">3 - Good</option>
+            <option value="4">4 - Very Good</option>
+            <option value="5">5 - Excellent</option>
+          </select>
+
+          <label for="review-text">Review:</label>
+          <textarea id="review-text" name="review-text" rows="4" required></textarea>
+
+          <button type="submit">Submit Review</button>
+        </form>
+      
       <div id="review-messages" style="margin-top: 20px; font-weight: bold;"></div>
     </section>
   </div>
+
   <script src="{{ url_for('static', filename='script.js') }}"></script>
- </body>
+</body>
 </html> 

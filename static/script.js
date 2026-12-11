@@ -52,7 +52,7 @@ function getMovieId(movie) {
 }
 
 
-// 1. Load all movies
+// 1. Load all movies and populate the movie select dropdown
 async function loadAllMovies() {
     const container = document.getElementById("all-movie-list");
 
@@ -73,6 +73,20 @@ async function loadAllMovies() {
             container.textContent = "No movies found.";
             return;
         }
+
+        const movieSelect = document.getElementById("review-movie-id");
+        if (movieSelect) {
+            movieSelect.innerHTML = "<option value=''>Select a movie</option>";
+            movies.forEach((movie) => {
+             const id = getMovieId(movie);
+             if (id) {
+                const option = document.createElement("option");
+                option.value = id;
+                option.textContent = movie.title || "Untitled";
+                movieSelect.appendChild(option);
+             }
+        });
+    }
 
         movies.forEach(movie => {
             const card = document.createElement("div");
