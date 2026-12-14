@@ -66,27 +66,14 @@ async function loadAllMovies() {
         const movies = Array.isArray(data)
             ? data
             : (data.movies || []);
-
+        
+        populateMovieSelect(movies);
         container.innerHTML = "";
 
         if (movies.length === 0) {
             container.textContent = "No movies found.";
             return;
         }
-
-        const movieSelect = document.getElementById("review-movie-id");
-        if (movieSelect) {
-            movieSelect.innerHTML = "<option value=''>Select a movie</option>";
-            movies.forEach((movie) => {
-             const id = getMovieId(movie);
-             if (id) {
-                const option = document.createElement("option");
-                option.value = id;
-                option.textContent = movie.title || "Untitled";
-                movieSelect.appendChild(option);
-             }
-        });
-    }
 
         movies.forEach(movie => {
             const card = document.createElement("div");
@@ -239,6 +226,9 @@ async function submitReview(event) {
         alert(result.message || "Review submitted successfully!");
 
         event.target.reset();
+
+        const select = document.getElementById("review-movie-id");
+        if (select) select.value = movieId;
 
         await loadReviews(movieId);
         await loadTopRatedMovies();
