@@ -2,14 +2,9 @@ const MOVIES_API_URL = "/api/movies";
 const TOP_RATED_MOVIES_API_URL = "/api/movies/top-rated";
 const REQUEST_TIMEOUT_MS = 45000;
 
-// Common API request function
 async function apiRequest(url, options = {}) {
     const controller = new AbortController();
-
-    const timeoutId = setTimeout(
-        () => controller.abort(),
-        REQUEST_TIMEOUT_MS
-    );
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
     try {
         const response = await fetch(url, {
@@ -20,17 +15,15 @@ async function apiRequest(url, options = {}) {
                 ...options.headers
             }
         });
-        
-        const contentType = response.headers.get("Content-Type");
+
+        const contentType = response.headers.get("Content-Type") || "";
         const data = contentType.includes("application/json")
             ? await response.json()
             : null;
 
         if (!response.ok) {
-            throw new Error
-              (data&&(data.message) || data.error ||
-               `Request failed with status ${response.status}`
-            );
+            const message = data && (data.message || data.error);
+            throw new Error(message || `Request failed with status ${response.status}`);
         }
 
         return data;
@@ -39,43 +32,55 @@ async function apiRequest(url, options = {}) {
             throw new Error("Request timed out. Please try again.");
         }
         throw error;
-
     } finally {
         clearTimeout(timeoutId);
     }
 }
 
-
-// Get movie ID
 function getMovieId(movie) {
-    return movie._id || movie.id;
+    return movie._id || movie.id || movie.movie_id;
 }
 
+function populateMovieSelect(movies) {
+    const select = document.getElementById("review-movie-id");
+    if (!select) return;
 
-// 1. Load all movies and populate the movie select dropdown
+    const selectedMovieId = select.value;
+    select.replaceChildren(new Option("Select a movie", ""));
+
+    movies.forEach((movie) => {
+        const movieId = getMovieId(movie);
+        if (movieId) {
+            select.add(new Option(movie.title || "Untitled", movieId));
+        }
+    });
+
+    if (movies.some((movie) => getMovieId(movie) === selectedMovieId)) {
+        select.value = selectedMovieId;
+    }
+}
+
 async function loadAllMovies() {
     const container = document.getElementById("all-movie-list");
-
-    if (!container) return;
-
-    container.textContent = "Loading movies...";
+    if (container) {
+        container.textContent = "Loading movies...";
+    }
 
     try {
         const data = await apiRequest(MOVIES_API_URL);
+        const movies = Array.isArray(data) ? data : (data.movies || []);
 
-        const movies = Array.isArray(data)
-            ? data
-            : (data.movies || []);
-        
         populateMovieSelect(movies);
-        container.innerHTML = "";
+
+        if (!container) return;
+        container.replaceChildren();
 
         if (movies.length === 0) {
             container.textContent = "No movies found.";
             return;
         }
 
-        movies.forEach(movie => {
+        movies.forEach((movie) => {
             const card = document.createElement("div");
             card.className = "movie-card";
 
@@ -90,29 +95,28 @@ async function loadAllMovies() {
             description.textContent = movie.description || "";
 
             const button = document.createElement("button");
+            button.type = "button";
             button.textContent = "View Reviews";
-
             button.addEventListener("click", () => {
-                const id = getMovieId(movie);
-                if (id) {
-                    const select = document.getElementById("review-movie-id");
-                    if (select) select.value = id;
-                    loadReviews(id);
-                }
+                const movieId = getMovieId(movie);
+                if (!movieId) return;
+
+                const select = document.getElementById("review-movie-id");
+                if (select) select.value = movieId;
+                loadReviews(movieId);
             });
 
             card.append(title, details, description, button);
             container.appendChild(card);
         });
-
     } catch (error) {
-        container.textContent = error.message;
+        if (container) {
+            container.textContent = error.message;
+        }
         console.error("Error loading movies:", error);
     }
 }
 
-
-// 2. Add a new movie
 async function addMovie(event) {
     event.preventDefault();
 
@@ -127,55 +131,48 @@ async function addMovie(event) {
     }
 
     try {
-     const result = await apiRequest(MOVIES_API_URL, {
-        method: "POST",
-        body: JSON.stringify({
-            title,
-            year: Number(year),
-            genre,
-            description
+        const result = await apiRequest(MOVIES_API_URL, {
+            method: "POST",
+            body: JSON.stringify({
+                title,
+                year: Number(year),
+                genre,
+                description,
+                release_date: `${year}-01-01`
             })
         });
 
         alert(result.message || "Movie added successfully!");
-
         event.target.reset();
 
         await loadAllMovies();
         await loadTopRatedMovies();
-
     } catch (error) {
         alert("Error adding movie: " + error.message);
         console.error(error);
     }
 }
 
-
-// 3. Load top rated movies
 async function loadTopRatedMovies() {
     const container = document.getElementById("movie-list");
-
     if (!container) return;
 
     container.textContent = "Loading top rated movies...";
 
     try {
-        const data = await apiRequest(`${MOVIES_API_URL}/top-rated`);
-
-    
-
+        const data = await apiRequest(TOP_RATED_MOVIES_API_URL);
         const movies = Array.isArray(data)
             ? data
             : (data.top_rated_movies || []);
 
-        container.innerHTML = "";
+        container.replaceChildren();
 
         if (movies.length === 0) {
             container.textContent = "No top rated movies found.";
             return;
         }
 
-        movies.forEach(movie => {
+        movies.forEach((movie) => {
             const card = document.createElement("div");
             card.className = "movie-card";
 
@@ -183,20 +180,17 @@ async function loadTopRatedMovies() {
             title.textContent = movie.title || "Untitled";
 
             const rating = document.createElement("p");
-            rating.textContent = `Rating: ${movie.rating ?? "N/A"}`;
+            rating.textContent = `Rating: ${movie.average_rating ?? "N/A"}`;
 
             card.append(title, rating);
             container.appendChild(card);
         });
-
-    }   catch (error) {
+    } catch (error) {
         container.textContent = error.message;
         console.error("Error loading top rated movies:", error);
     }
+}
 
-
-
-// 4. Submit a review
 async function submitReview(event) {
     event.preventDefault();
 
@@ -224,7 +218,6 @@ async function submitReview(event) {
         );
 
         alert(result.message || "Review submitted successfully!");
-
         event.target.reset();
 
         const select = document.getElementById("review-movie-id");
@@ -232,18 +225,14 @@ async function submitReview(event) {
 
         await loadReviews(movieId);
         await loadTopRatedMovies();
-
     } catch (error) {
-      alert("Error submitting review: " + error.message);
-      console.error(error);
+        alert("Error submitting review: " + error.message);
+        console.error(error);
     }
 }
 
-
-// 5. Load reviews of a movie
 async function loadReviews(movieId) {
     const container = document.getElementById("review-messages");
-
     if (!container) return;
 
     container.textContent = "Loading reviews...";
@@ -252,43 +241,38 @@ async function loadReviews(movieId) {
         const data = await apiRequest(
             `${MOVIES_API_URL}/${encodeURIComponent(movieId)}/reviews`
         );
+        const reviews = Array.isArray(data) ? data : (data.reviews || []);
 
-        const reviews = Array.isArray(data)
-            ? data
-            : (data.reviews || []);
-
-        container.innerHTML = "";
+        container.replaceChildren();
 
         if (reviews.length === 0) {
             container.textContent = "No reviews found.";
             return;
         }
 
-        reviews.forEach(review => {
+        reviews.forEach((review) => {
             const card = document.createElement("div");
             card.className = "review-card";
 
             const username = document.createElement("h4");
-            username.textContent = review.username || "Anonymous";
+            username.textContent = review.username || review.user_name || "Anonymous";
 
             const rating = document.createElement("p");
             rating.textContent = `Rating: ${review.rating ?? "N/A"}`;
 
             const comment = document.createElement("p");
-            comment.textContent = `Comment: ${review.comment || review.review || "No comment"}`;
+            comment.textContent =
+                `Comment: ${review.comment || review.review || "No comment"}`;
 
             card.append(username, rating, comment);
             container.appendChild(card);
         });
-
     } catch (error) {
         container.textContent = error.message;
         console.error("Error loading reviews:", error);
     }
 }
 
-
-// 6. Connect forms and load data
 document.addEventListener("DOMContentLoaded", () => {
     loadAllMovies();
     loadTopRatedMovies();
@@ -306,10 +290,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const movieSelect = document.getElementById("review-movie-id");
     if (movieSelect) {
         movieSelect.addEventListener("change", (event) => {
-        if(event.target.value) {
-            loadReviews(event.target.value);
-        }
-    });
-  }
- }
-)};
+            if (event.target.value) {
+                loadReviews(event.target.value);
+            }
+        });
+    }
+});
