@@ -120,19 +120,25 @@ async function loadAllMovies() {
 async function addMovie(event) {
     event.preventDefault();
 
+    const SubmitBtn = event.target.querySelector('button[type="submit"]');
     const title = document.getElementById("movie-title").value.trim();
-    const year = document.getElementById("movie-year").value;
+    const yearValue = document.getElementById("movie-year").value;
     const genre = document.getElementById("movie-genre").value.trim();
     const description = document.getElementById("movie-description").value.trim();
 
-    if (!title || !year || !genre || !description) {
+    const year = Number(yearValue);
+    if (!title || !Number.isInteger(year) || !genre || !description) {
         alert("Please fill in all movie details.");
         return;
     }
+    if (SubmitBtn) SubmitBtn.disabled = true;
 
     try {
-        const result = await apiRequest(MOVIES_API_URL, {
+        const result = await fetch(MOVIES_API_URL, {
             method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
             body: JSON.stringify({
                 title,
                 year: Number(year),
@@ -142,6 +148,11 @@ async function addMovie(event) {
             })
         });
 
+        const data = await result.json().catch(() => ({}));
+        if (!result.ok) {
+            alert (data.error|| "Could not add movie.");
+            return;
+        }
         alert(result.message || "Movie added successfully!");
         event.target.reset();
 
@@ -150,6 +161,8 @@ async function addMovie(event) {
     } catch (error) {
         alert("Error adding movie: " + error.message);
         console.error(error);
+    }  finally {
+        if (SubmitBtn) SubmitBtn.disabled = false;
     }
 }
 
