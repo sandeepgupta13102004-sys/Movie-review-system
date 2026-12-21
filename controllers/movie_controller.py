@@ -1,7 +1,7 @@
 import re
 from datetime import datetime
 from bson import ObjectId
-from pymongo.uri_parser import exc
+from pymongo.errors import DuplicateKeyError, PyMongoError
 from config import get_movies_collection, get_reviews_collection
 
 
