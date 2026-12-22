@@ -134,13 +134,13 @@ def delete_movie_controller(movie_id):
     try:
         movies_collection = get_movies_collection()
         reviews_collection = get_reviews_collection()
-        ObjectId = ObjectId(movie_id)
+        oid = ObjectId(movie_id)
 
-        result = movies_collection.delete_one({'_id': ObjectId(movie_id)})
+        result = movies_collection.delete_one({'_id': oid})
         if result.deleted_count == 0:
             return {'error': 'Movie not found'}, 404
 
-        reviews_collection.delete_many({'movie_id': ObjectId(movie_id)})
+        reviews_collection.delete_many({'movie_id': oid})
         return {'message': 'Movie deleted successfully'}, 200
     except Exception as exc:
         return {'error': f"Failed to delete movie: {exc}"}, 500
